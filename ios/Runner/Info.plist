@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+	<dict>
+		<key>CFBundleDevelopmentRegion</key>
+		<string>$(DEVELOPMENT_LANGUAGE)</string>
+		<key>CFBundleDisplayName</key>
+		<string>Biosage</string>
+		<key>CFBundleExecutable</key>
+		<string>$(EXECUTABLE_NAME)</string>
+		<key>CFBundleIdentifier</key>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+		<key>CFBundleInfoDictionaryVersion</key>
+		<string>6.0</string>
+		<key>CFBundleName</key>
+		<string>biosage</string>
+		<key>CFBundlePackageType</key>
+		<string>APPL</string>
+		<key>CFBundleShortVersionString</key>
+		<string>$(FLUTTER_BUILD_NAME)</string>
+		<key>CFBundleSignature</key>
+		<string>????</string>
+		<key>CFBundleVersion</key>
+		<string>$(FLUTTER_BUILD_NUMBER)</string>
+		<key>LSRequiresIPhoneOS</key>
+		<true />
+		<key>UILaunchStoryboardName</key>
+		<string>LaunchScreen</string>
+		<key>UIMainStoryboardFile</key>
+		<string>Main</string>
+		<key>UISupportedInterfaceOrientations</key>
+		<array>
+			<string>UIInterfaceOrientationPortrait</string>
+			<string>UIInterfaceOrientationLandscapeLeft</string>
+			<string>UIInterfaceOrientationLandscapeRight</string>
+		</array>
+		<key>UISupportedInterfaceOrientations~ipad</key>
+		<array>
+			<string>UIInterfaceOrientationPortrait</string>
+			<string>UIInterfaceOrientationPortraitUpsideDown</string>
+			<string>UIInterfaceOrientationLandscapeLeft</string>
+			<string>UIInterfaceOrientationLandscapeRight</string>
+		</array>
+		<key>CADisableMinimumFrameDurationOnPhone</key>
+		<true />
+		<key>UIApplicationSupportsIndirectInputEvents</key>
+		<true />
+		<!-- Apple Health usage descriptions -->
+		<key>NSHealthShareUsageDescription</key>
+		<string>BioSage needs access to your comprehensive health data to provide personalized
+			insights and track your wellness journey. We analyze activity, heart rate, sleep, body
+			composition, blood pressure, glucose, respiratory metrics, nutrition, and workout data
+			to help optimize your health and track experiment results.</string>
+		<key>NSHealthUpdateUsageDescription</key>
+		<string>BioSage may write health data to Apple Health to keep your health information
+			synchronized and up-to-date across all your health apps, including experiment logs and
+			custom health metrics.</string>
+		<!-- Camera and Photo Library permissions -->
+		<key>NSCameraUsageDescription</key>
+		<string>BioSage needs access to your camera to capture images of health documents, research
+			papers, and medical records for text extraction and analysis.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>BioSage needs access to your photo library to select images of health documents,
+			research papers, and medical records for text extraction and analysis.</string>
+	</dict>
+</plist>

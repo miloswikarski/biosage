@@ -1,0 +1,111 @@
+{
+  "_note1": "KEEP THIS FILE! Check it into a version control system (VCS) like git.",
+  "_note2": "ObjectBox manages crucial IDs for your object model. See docs for details.",
+  "_note3": "If you have VCS merge conflicts, you must resolve them according to ObjectBox docs.",
+  "entities": [
+    {
+      "id": "1:3613908177392031455",
+      "lastPropertyId": "4:9163435882942659006",
+      "name": "RagChunk",
+      "properties": [
+        {
+          "id": "1:7863577143601893277",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:4415352043327608665",
+          "name": "docId",
+          "type": 9
+        },
+        {
+          "id": "3:7445969038762441676",
+          "name": "text",
+          "type": 9
+        },
+        {
+          "id": "4:9163435882942659006",
+          "name": "embedding",
+          "type": 28
+        }
+      ],
+      "relations": []
+    },
+    {
+      "id": "2:2825531845859833604",
+      "lastPropertyId": "11:441826441232418082",
+      "name": "Document",
+      "properties": [
+        {
+          "id": "1:4399091101008882337",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:5507290574729495458",
+          "name": "title",
+          "type": 9
+        },
+        {
+          "id": "3:6325731311000597523",
+          "name": "filePath",
+          "type": 9
+        },
+        {
+          "id": "4:4738758107088445551",
+          "name": "mimeType",
+          "type": 9
+        },
+        {
+          "id": "5:6647726632870596422",
+          "name": "fileSizeBytes",
+          "type": 6
+        },
+        {
+          "id": "6:2208243370008514608",
+          "name": "uploadedAt",
+          "type": 10
+        },
+        {
+          "id": "7:5556349651154635323",
+          "name": "processedAt",
+          "type": 10
+        },
+        {
+          "id": "8:8055131945192075660",
+          "name": "extractedText",
+          "type": 9
+        },
+        {
+          "id": "9:2360821030139941863",
+          "name": "chunkCount",
+          "type": 6
+        },
+        {
+          "id": "10:6352935833862467476",
+          "name": "isProcessed",
+          "type": 1
+        },
+        {
+          "id": "11:441826441232418082",
+          "name": "notes",
+          "type": 9
+        }
+      ],
+      "relations": []
+    }
+  ],
+  "lastEntityId": "2:2825531845859833604",
+  "lastIndexId": "0:0",
+  "lastRelationId": "0:0",
+  "lastSequenceId": "0:0",
+  "modelVersion": 5,
+  "modelVersionParserMinimum": 5,
+  "retiredEntityUids": [],
+  "retiredIndexUids": [],
+  "retiredPropertyUids": [],
+  "retiredRelationUids": [],
+  "version": 1
+}
