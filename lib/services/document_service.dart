@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as path;
 import 'package:openai_dart/openai_dart.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart';
 
 import '../config/app_config.dart';
 
@@ -72,13 +73,24 @@ class DocumentService {
   }
 
   /// Process a document: extract text and create embeddings
+  /// Uses hybrid approach:
+  /// - PDFs: Syncfusion Flutter PDF for direct text extraction
+  /// - Images: Google ML Kit OCR for text recognition
+  /// - Text files: Direct file reading
   Future<void> processDocument(Document document) async {
     try {
       String extractedText;
 
       if (document.mimeType == 'application/pdf') {
+        // Use Syncfusion PDF for direct text extraction from PDFs
         extractedText = await _extractTextFromPdf(document.filePath);
+      } else if (document.mimeType.startsWith('image/')) {
+        // Use OCR for image-based documents (handled separately in _processImageWithOCR)
+        throw UnsupportedError(
+          'Image processing should use _processImageWithOCR method',
+        );
       } else {
+        // Direct text file reading for .txt, .md files
         extractedText = await _extractTextFromTextFile(document.filePath);
       }
 
@@ -112,16 +124,32 @@ class DocumentService {
     }
   }
 
-  /// Extract text from PDF using OCR (simplified for now)
+  /// Extract text from PDF using Syncfusion PDF library
   Future<String> _extractTextFromPdf(String filePath) async {
-    // For now, return a placeholder. In a full implementation, we would:
-    // 1. Render PDF pages to images
-    // 2. Use ML Kit OCR to extract text
-    // 3. Combine text from all pages
+    try {
+      // Load PDF document from file
+      final bytes = await File(filePath).readAsBytes();
+      final document = PdfDocument(inputBytes: bytes);
 
-    // Simplified approach: just return filename as placeholder text
-    final fileName = path.basename(filePath);
-    return 'PDF Document: $fileName\n\n[Text extraction from PDF will be implemented with proper OCR processing]';
+      // Extract text from all pages
+      final extractedText = PdfTextExtractor(document).extractText();
+
+      // Dispose document to free memory
+      document.dispose();
+
+      // Return extracted text or fallback message
+      if (extractedText.isNotEmpty) {
+        return extractedText.trim();
+      } else {
+        final fileName = path.basename(filePath);
+        return 'PDF Document: $fileName\n\n[No extractable text found in PDF - document may be image-based or encrypted]';
+      }
+    } catch (e) {
+      print('Error extracting text from PDF: $e');
+      // Fallback to filename with error info
+      final fileName = path.basename(filePath);
+      return 'PDF Document: $fileName\n\n[Text extraction failed: ${e.toString()}]';
+    }
   }
 
   /// Extract text from text file
@@ -130,38 +158,51 @@ class DocumentService {
     return await file.readAsString();
   }
 
-  /// Create text chunks for embedding
+  /// Create text chunks for embedding with proper overlap handling
   List<String> _createTextChunks(String text, String docId) {
     const chunkSize = 1000; // characters
     const overlap = 200; // character overlap between chunks
 
     final chunks = <String>[];
-    final words = text.split(RegExp(r'\s+'));
 
-    if (words.isEmpty) return chunks;
+    // Clean and normalize the text
+    final cleanText = text.trim().replaceAll(RegExp(r'\s+'), ' ');
 
-    String currentChunk = '';
-
-    for (final word in words) {
-      if (currentChunk.length + word.length + 1 <= chunkSize) {
-        currentChunk += (currentChunk.isEmpty ? '' : ' ') + word;
-      } else {
-        if (currentChunk.isNotEmpty) {
-          chunks.add(currentChunk.trim());
-        }
-
-        // Start new chunk with overlap
-        final overlapWords = currentChunk.split(RegExp(r'\s+'));
-        final overlapStart = overlapWords.length > 20
-            ? overlapWords.sublist(overlapWords.length - 20).join(' ')
-            : '';
-
-        currentChunk = overlapStart.isEmpty ? word : '$overlapStart $word';
-      }
+    if (cleanText.length <= chunkSize) {
+      // If text is smaller than chunk size, return as single chunk
+      chunks.add(cleanText);
+      return chunks;
     }
 
-    if (currentChunk.isNotEmpty) {
-      chunks.add(currentChunk.trim());
+    int start = 0;
+
+    while (start < cleanText.length) {
+      int end = start + chunkSize;
+
+      // If this is not the last chunk, try to break at word boundary
+      if (end < cleanText.length) {
+        // Look for the last space within the chunk to avoid breaking words
+        int lastSpace = cleanText.lastIndexOf(' ', end);
+        if (lastSpace > start + (chunkSize * 0.5)) {
+          // Only use word boundary if it's not too far back (at least 50% of chunk size)
+          end = lastSpace;
+        }
+      } else {
+        // Last chunk - take everything remaining
+        end = cleanText.length;
+      }
+
+      final chunk = cleanText.substring(start, end).trim();
+      if (chunk.isNotEmpty) {
+        chunks.add(chunk);
+      }
+
+      // Move start position with overlap consideration
+      if (end >= cleanText.length) break;
+
+      // Calculate next start position with overlap
+      start = end - overlap;
+      if (start < 0) start = 0;
     }
 
     return chunks.where((chunk) => chunk.trim().isNotEmpty).toList();
