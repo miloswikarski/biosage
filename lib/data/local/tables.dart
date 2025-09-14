@@ -319,3 +319,172 @@ class HealthReports extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+// --- Advanced Health Features Configuration ---
+
+/// Advanced features configuration table
+@DataClassName('AdvancedFeatureConfig')
+class AdvancedFeatureConfigs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Feature identifier (e.g., 'healthkit_write', 'proactive_collection', 'ai_speech')
+  TextColumn get featureId => text().unique()();
+
+  /// Whether the feature is enabled
+  BoolColumn get enabled => boolean().withDefault(const Constant(false))();
+
+  /// Feature-specific configuration as JSON
+  TextColumn get config => text().nullable()();
+
+  /// When the feature was first enabled
+  DateTimeColumn get enabledAt => dateTime().nullable()();
+
+  /// Last time the feature was used
+  DateTimeColumn get lastUsedAt => dateTime().nullable()();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+// --- Health Goals System ---
+
+/// Health goals table for tracking user objectives
+@DataClassName('HealthGoal')
+class HealthGoals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Goal title (e.g., "Walk 10,000 steps daily")
+  TextColumn get title => text().withLength(min: 1, max: 200)();
+
+  /// Goal description
+  TextColumn get description => text().nullable()();
+
+  /// Goal category (steps, weight, heart_rate, sleep, etc.)
+  TextColumn get category => text().withLength(min: 1, max: 50)();
+
+  /// Goal type: daily, weekly, monthly, one_time, custom
+  TextColumn get goalType => text().withDefault(const Constant('daily'))();
+
+  /// Target value (numeric goals)
+  RealColumn get targetValue => real().nullable()();
+
+  /// Target unit (steps, kg, hours, etc.)
+  TextColumn get targetUnit => text().nullable()();
+
+  /// Current progress value
+  RealColumn get currentValue => real().withDefault(const Constant(0))();
+
+  /// Goal start date
+  DateTimeColumn get startDate => dateTime()();
+
+  /// Goal end date (null for ongoing goals)
+  DateTimeColumn get endDate => dateTime().nullable()();
+
+  /// Goal status: active, completed, paused, cancelled
+  TextColumn get status => text().withDefault(const Constant('active'))();
+
+  /// Priority level: low, medium, high
+  TextColumn get priority => text().withDefault(const Constant('medium'))();
+
+  /// Reminder settings as JSON
+  TextColumn get reminderConfig => text().nullable()();
+
+  /// Achievement data as JSON (badges, streaks, etc.)
+  TextColumn get achievements => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Goal progress tracking table
+@DataClassName('GoalProgress')
+class GoalProgressEntries extends Table {
+  /// Reference to the goal
+  IntColumn get goalId =>
+      integer().references(HealthGoals, #id, onDelete: KeyAction.cascade)();
+
+  /// Date of progress entry (YYYYMMDD format)
+  IntColumn get ymd => integer()();
+
+  /// Progress value for this date
+  RealColumn get value => real()();
+
+  /// Whether the goal was achieved on this date
+  BoolColumn get achieved => boolean().withDefault(const Constant(false))();
+
+  /// Notes for this progress entry
+  TextColumn get notes => text().nullable()();
+
+  /// Data source (manual, healthkit, calculated, etc.)
+  TextColumn get source => text().withDefault(const Constant('manual'))();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {goalId, ymd};
+}
+
+// --- Proactive Data Collection System ---
+
+/// Data collection prompts configuration
+@DataClassName('DataCollectionPrompt')
+class DataCollectionPrompts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Health data category (weight, blood_pressure, mood, etc.)
+  TextColumn get category => text().withLength(min: 1, max: 50)();
+
+  /// Whether prompts are enabled for this category
+  BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+
+  /// Prompt frequency: daily, weekly, bi_weekly, monthly, smart
+  TextColumn get frequency => text().withDefault(const Constant('smart'))();
+
+  /// Preferred time of day for prompts (JSON array of hours)
+  TextColumn get preferredTimes => text().nullable()();
+
+  /// Last time user was prompted for this category
+  DateTimeColumn get lastPromptedAt => dateTime().nullable()();
+
+  /// Last time user entered data for this category
+  DateTimeColumn get lastDataEntryAt => dateTime().nullable()();
+
+  /// Number of times user dismissed prompts
+  IntColumn get dismissCount => integer().withDefault(const Constant(0))();
+
+  /// AI-generated prompt templates as JSON
+  TextColumn get promptTemplates => text().nullable()();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// User responses to data collection prompts
+@DataClassName('PromptResponse')
+class PromptResponses extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Reference to the prompt configuration
+  IntColumn get promptId => integer().references(
+    DataCollectionPrompts,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+
+  /// When the prompt was shown
+  DateTimeColumn get promptedAt => dateTime()();
+
+  /// User response: completed, dismissed, snoozed
+  TextColumn get response => text()();
+
+  /// If completed, the entered value
+  RealColumn get enteredValue => real().nullable()();
+
+  /// Entry method: manual, voice, ai_assisted
+  TextColumn get entryMethod => text().nullable()();
+
+  /// Time taken to respond (seconds)
+  IntColumn get responseTimeSeconds => integer().nullable()();
+
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}

@@ -6,6 +6,7 @@ import 'package:biosage/main.dart';
 import 'package:biosage/services/background_sync_service.dart';
 import 'package:biosage/data/local/app_database.dart';
 import 'package:biosage/ui/profile/profile_setup_screen.dart';
+import 'advanced_features_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -19,7 +20,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _apiKeyCtrl = TextEditingController();
   final _temperatureCtrl = TextEditingController();
   final _maxTokensCtrl = TextEditingController();
-  late final AppDatabase _database = AppDatabase();
+  late final AppDatabase _database = AppDatabase.instance;
   String _localeSel = 'system';
   String _model = 'gpt-4o-mini';
   bool _backgroundSyncEnabled = false;
@@ -127,6 +128,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   MaterialPageRoute(
                     builder: (context) =>
                         ProfileSetupScreen(database: _database),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          // Advanced Features
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.auto_awesome, color: Colors.teal),
+              title: const Text('Advanced Features'),
+              subtitle: const Text(
+                'AI-powered health features and integrations',
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (ctx) => const AdvancedFeaturesScreen(),
                   ),
                 );
               },

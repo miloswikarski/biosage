@@ -35,7 +35,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Future<void> _initializeServices() async {
     try {
-      _database = AppDatabase();
+      _database = AppDatabase.instance;
       _objectBox = await ObjectBox.create();
       _documentService = DocumentService(_objectBox);
       _aiService = AIAssistantService(_database, _objectBox, _documentService);

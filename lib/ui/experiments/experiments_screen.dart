@@ -30,7 +30,7 @@ class _ExperimentsScreenState extends State<ExperimentsScreen>
   }
 
   void _initializeService() {
-    final database = AppDatabase();
+    final database = AppDatabase.instance;
     final healthSyncService = HealthSyncService(
       db: database,
       healthSvc: HealthService(),

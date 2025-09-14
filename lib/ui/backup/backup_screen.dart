@@ -30,7 +30,7 @@ class _BackupScreenState extends State<BackupScreen> {
 
   Future<void> _initializeServices() async {
     try {
-      _database = AppDatabase();
+      _database = AppDatabase.instance;
       _objectBox = await ObjectBox.create();
       _backupService = BackupService(
         database: _database,

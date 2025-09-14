@@ -34,12 +34,26 @@ part 'app_database.g.dart';
     MindfulnessMetrics,
     WorkoutSessions,
     HealthReports,
+    // Advanced features tables
+    AdvancedFeatureConfigs,
+    HealthGoals,
+    GoalProgressEntries,
+    DataCollectionPrompts,
+    PromptResponses,
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openCipheredDb());
+  AppDatabase._internal() : super(_openCipheredDb());
   // For unit tests: pass a custom executor (e.g., NativeDatabase.memory())
   AppDatabase.forTesting(QueryExecutor e) : super(e);
+
+  static AppDatabase? _instance;
+
+  /// Singleton instance of the database
+  static AppDatabase get instance {
+    _instance ??= AppDatabase._internal();
+    return _instance!;
+  }
 
   // DAOs
   late final supplementDao = SupplementDao(this);
@@ -49,7 +63,20 @@ class AppDatabase extends _$AppDatabase {
   late final healthDao = HealthDao(this);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (Migrator m) async {
+      await m.createAll();
+    },
+    onUpgrade: (Migrator m, int from, int to) async {
+      if (from < 2) {
+        // Migration from version 1 to 2: Add advanced_feature_configs table
+        await m.createTable(advancedFeatureConfigs);
+      }
+    },
+  );
 }
 
 LazyDatabase _openCipheredDb() {

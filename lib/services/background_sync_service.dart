@@ -3,6 +3,7 @@ import 'package:biosage/data/local/app_database.dart';
 import 'package:biosage/services/health_service.dart';
 import 'package:biosage/services/health_sync_service.dart';
 import 'package:workmanager/workmanager.dart';
+import 'package:drift/native.dart';
 
 class BackgroundSyncService {
   static const String _taskName = 'healthSync';
@@ -51,7 +52,8 @@ void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     try {
       // Create isolated instances for background execution
-      final db = AppDatabase();
+      // Note: In background isolates, we need a separate database instance
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
       final healthService = HealthService();
       final syncService = HealthSyncService(db: db, healthSvc: healthService);
 

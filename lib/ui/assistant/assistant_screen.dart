@@ -36,7 +36,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Future<void> _initializeServices() async {
     try {
       _objectBox = await ObjectBox.create();
-      _database = AppDatabase();
+      _database = AppDatabase.instance;
       _documentService = DocumentService(_objectBox);
       _aiService = AIAssistantService(_database, _objectBox, _documentService);
 

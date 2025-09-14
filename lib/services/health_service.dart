@@ -6,7 +6,7 @@ class HealthService {
   health.Health get rawHealth => _health;
 
   Future<bool> requestReadPermissions() async {
-    final types = <health.HealthDataType>[
+    final allTypes = <health.HealthDataType>[
       // Basic activity
       health.HealthDataType.STEPS,
       health.HealthDataType.ACTIVE_ENERGY_BURNED,
@@ -19,7 +19,7 @@ class HealthService {
       health.HealthDataType.RESTING_HEART_RATE,
       health.HealthDataType.WALKING_HEART_RATE,
       health.HealthDataType.HEART_RATE_VARIABILITY_SDNN,
-      health.HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
+      // Note: HEART_RATE_VARIABILITY_RMSSD may not be supported on all platforms
       health.HealthDataType.BLOOD_PRESSURE_SYSTOLIC,
       health.HealthDataType.BLOOD_PRESSURE_DIASTOLIC,
 
@@ -36,7 +36,7 @@ class HealthService {
       health.HealthDataType.BODY_FAT_PERCENTAGE,
       health.HealthDataType.BODY_MASS_INDEX,
       health.HealthDataType.LEAN_BODY_MASS,
-      health.HealthDataType.BODY_WATER_MASS,
+      // Note: BODY_WATER_MASS may not be supported on all platforms
       health.HealthDataType.WAIST_CIRCUMFERENCE,
 
       // Respiratory and vitals
@@ -62,8 +62,64 @@ class HealthService {
       health.HealthDataType.WALKING_SPEED,
       health.HealthDataType.WORKOUT,
     ];
-    final permissions = types
+
+    // Filter out potentially unsupported types to avoid warnings
+    final supportedTypes = <health.HealthDataType>[];
+    for (final type in allTypes) {
+      try {
+        // Test if the type is supported by attempting to check permissions
+        await _health.hasPermissions([type]);
+        supportedTypes.add(type);
+      } catch (e) {
+        // Skip unsupported types silently
+        print('Skipping unsupported health data type: $type');
+      }
+    }
+
+    if (supportedTypes.isEmpty) return false;
+
+    final permissions = supportedTypes
         .map((_) => health.HealthDataAccess.READ)
+        .toList(growable: false);
+
+    try {
+      final ok = await _health.requestAuthorization(
+        supportedTypes,
+        permissions: permissions,
+      );
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> requestWritePermissions() async {
+    final types = <health.HealthDataType>[
+      // Basic metrics that users commonly want to write
+      health.HealthDataType.WEIGHT,
+      health.HealthDataType.HEIGHT,
+      health.HealthDataType.BODY_FAT_PERCENTAGE,
+      health.HealthDataType.BODY_MASS_INDEX,
+
+      // Vitals
+      health.HealthDataType.BLOOD_PRESSURE_SYSTOLIC,
+      health.HealthDataType.BLOOD_PRESSURE_DIASTOLIC,
+      health.HealthDataType.HEART_RATE,
+      health.HealthDataType.RESTING_HEART_RATE,
+
+      // Blood metrics
+      health.HealthDataType.BLOOD_GLUCOSE,
+      health.HealthDataType.BLOOD_OXYGEN,
+
+      // Nutrition
+      health.HealthDataType.WATER,
+
+      // Mental health
+      health.HealthDataType.MINDFULNESS,
+    ];
+
+    final permissions = types
+        .map((_) => health.HealthDataAccess.WRITE)
         .toList(growable: false);
 
     try {
