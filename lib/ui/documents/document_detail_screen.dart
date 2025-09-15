@@ -3,6 +3,8 @@ import 'package:biosage/l10n/app_localizations.dart';
 import '../../data/vector/document.dart';
 import '../../data/vector/objectbox_store.dart';
 import '../../services/document_service.dart';
+import 'document_viewer.dart';
+import 'pdf_viewer_screen.dart';
 
 class DocumentDetailScreen extends StatefulWidget {
   final Document document;
@@ -257,7 +259,10 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            _currentDocument!.title,
+                            _documentService?.getDisplayName(
+                                  _currentDocument!,
+                                ) ??
+                                _currentDocument!.title,
                             style: theme.textTheme.titleLarge,
                           ),
                         ),
@@ -282,6 +287,32 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
                       t.chunksStored,
                       '${_currentDocument!.chunkCount}',
                     ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Document Viewer Section
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.visibility, color: theme.primaryColor),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Document Preview',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    _buildDocumentPreview(theme),
                   ],
                 ),
               ),
@@ -339,6 +370,57 @@ class _DocumentDetailScreenState extends State<DocumentDetailScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildDocumentPreview(ThemeData theme) {
+    if (_currentDocument == null) return const SizedBox.shrink();
+
+    // For PDFs, show a preview button instead of embedded viewer
+    if (_currentDocument!.mimeType == 'application/pdf') {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: theme.dividerColor),
+          color: theme.colorScheme.surfaceContainerHighest,
+        ),
+        child: Column(
+          children: [
+            Icon(
+              Icons.picture_as_pdf,
+              size: 48,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: 12),
+            Text('PDF Document', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: () => _openPdfViewer(),
+              icon: const Icon(Icons.open_in_new),
+              label: const Text('Open PDF Viewer'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // For other document types, use the regular document viewer
+    return DocumentViewer(
+      document: _currentDocument!,
+      isPreview: false,
+      height: 300,
+    );
+  }
+
+  void _openPdfViewer() {
+    if (_currentDocument != null) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => PdfViewerScreen(document: _currentDocument!),
+        ),
+      );
+    }
   }
 
   Widget _buildInfoRow(String label, String value) {

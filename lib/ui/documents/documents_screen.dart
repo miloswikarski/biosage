@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:biosage/l10n/app_localizations.dart';
 import 'package:biosage/data/vector/document.dart';
 import 'package:biosage/data/vector/objectbox_store.dart';
 import 'package:biosage/services/document_service.dart';
 import 'document_detail_screen.dart';
+import 'pdf_viewer_screen.dart';
+import 'image_viewer_screen.dart';
 
 class DocumentsScreen extends StatefulWidget {
   const DocumentsScreen({super.key});
@@ -224,25 +227,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   }
 
   Future<void> _deleteDocument(Document document) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete Document'),
-        content: Text('Are you sure you want to delete "${document.title}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && _documentService != null) {
+    if (_documentService != null) {
       try {
         await _documentService!.deleteDocument(document);
         _loadDocuments();
@@ -419,69 +404,231 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   Widget _buildDocumentCard(Document document) {
     final theme = Theme.of(context);
     final isProcessed = document.isProcessed;
+    final displayName =
+        _documentService?.getDisplayName(document) ?? document.title;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: isProcessed
-              ? theme.colorScheme.primaryContainer
-              : theme.colorScheme.surfaceContainerHighest,
+      child: Dismissible(
+        key: Key('document_${document.id}'),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 20),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.errorContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: Icon(
-            _getDocumentIcon(document.mimeType),
-            color: isProcessed
-                ? theme.colorScheme.onPrimaryContainer
-                : theme.colorScheme.onSurfaceVariant,
+            Icons.delete,
+            color: theme.colorScheme.onErrorContainer,
+            size: 28,
           ),
         ),
-        title: Text(
-          document.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(_formatFileSize(document.fileSizeBytes)),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(
-                  isProcessed ? Icons.check_circle : Icons.schedule,
-                  size: 16,
-                  color: isProcessed ? Colors.green : Colors.orange,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  isProcessed
-                      ? '${document.chunkCount} chunks'
-                      : 'Processing...',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ],
-        ),
-        trailing: PopupMenuButton<String>(
-          onSelected: (value) {
-            switch (value) {
-              case 'delete':
-                _deleteDocument(document);
-                break;
-            }
-          },
-          itemBuilder: (context) => [
-            const PopupMenuItem(
-              value: 'delete',
-              child: ListTile(
-                leading: Icon(Icons.delete),
-                title: Text('Delete'),
-                contentPadding: EdgeInsets.zero,
+        confirmDismiss: (direction) async {
+          return await _showDeleteConfirmation(document);
+        },
+        onDismissed: (direction) {
+          _deleteDocument(document);
+        },
+        child: ListTile(
+          leading: _buildDocumentLeading(document, theme, isProcessed),
+          title: Text(
+            displayName,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_formatFileSize(document.fileSizeBytes)),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(
+                    isProcessed ? Icons.check_circle : Icons.schedule,
+                    size: 16,
+                    color: isProcessed ? Colors.green : Colors.orange,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    isProcessed
+                        ? '${document.chunkCount} chunks'
+                        : 'Processing...',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
               ),
-            ),
-          ],
+            ],
+          ),
+          trailing: isProcessed ? _buildDocumentActions(document) : null,
+          onTap: isProcessed ? () => _handleDocumentTap(document) : null,
         ),
-        onTap: isProcessed ? () => _showDocumentDetails(document) : null,
+      ),
+    );
+  }
+
+  Widget _buildDocumentLeading(
+    Document document,
+    ThemeData theme,
+    bool isProcessed,
+  ) {
+    // For images, show thumbnail
+    if (document.mimeType.startsWith('image/') && isProcessed) {
+      final file = File(document.filePath);
+      if (file.existsSync()) {
+        return Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: theme.dividerColor),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.file(
+              file,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return _buildDefaultAvatar(
+                  theme,
+                  isProcessed,
+                  document.mimeType,
+                );
+              },
+            ),
+          ),
+        );
+      }
+    }
+
+    // For PDFs, make the icon tappable to open PDF viewer
+    if (document.mimeType == 'application/pdf' && isProcessed) {
+      return GestureDetector(
+        onTap: () => _openPdfViewer(document),
+        child: CircleAvatar(
+          backgroundColor: theme.colorScheme.primaryContainer,
+          child: Icon(
+            Icons.picture_as_pdf,
+            color: theme.colorScheme.onPrimaryContainer,
+          ),
+        ),
+      );
+    }
+
+    // For text/markdown files, make the icon tappable to open document detail
+    if ((document.mimeType == 'text/markdown' ||
+            document.mimeType.startsWith('text/')) &&
+        isProcessed) {
+      return GestureDetector(
+        onTap: () => _showDocumentDetails(document),
+        child: CircleAvatar(
+          backgroundColor: theme.colorScheme.secondaryContainer,
+          child: Icon(
+            document.mimeType == 'text/markdown'
+                ? Icons.article
+                : Icons.description,
+            color: theme.colorScheme.onSecondaryContainer,
+          ),
+        ),
+      );
+    }
+
+    // Default avatar for other types
+    return _buildDefaultAvatar(theme, isProcessed, document.mimeType);
+  }
+
+  Widget _buildDefaultAvatar(
+    ThemeData theme,
+    bool isProcessed,
+    String mimeType,
+  ) {
+    return CircleAvatar(
+      backgroundColor: isProcessed
+          ? theme.colorScheme.primaryContainer
+          : theme.colorScheme.surfaceContainerHighest,
+      child: Icon(
+        _getDocumentIcon(mimeType),
+        color: isProcessed
+            ? theme.colorScheme.onPrimaryContainer
+            : theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+
+  void _handleDocumentTap(Document document) {
+    // if (document.mimeType == 'application/pdf') {
+    //   _openPdfViewer(document);
+    // } else {
+    _showDocumentDetails(document);
+    // }
+  }
+
+  void _openPdfViewer(Document document) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => PdfViewerScreen(document: document),
+      ),
+    );
+  }
+
+  Widget? _buildDocumentActions(Document document) {
+    // Only show popup menu for images (since PDFs and text files have tappable icons)
+    if (document.mimeType.startsWith('image/')) {
+      return PopupMenuButton<String>(
+        onSelected: (value) {
+          switch (value) {
+            case 'view':
+              _showImageViewer(document);
+              break;
+          }
+        },
+        itemBuilder: (context) => [
+          const PopupMenuItem(
+            value: 'view',
+            child: ListTile(
+              leading: Icon(Icons.open_in_new),
+              title: Text('View'),
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+        ],
+      );
+    } else if (document.mimeType == 'application/pdf') {
+      return IconButton(
+        icon: const Icon(Icons.open_in_new),
+        onPressed: () => _openPdfViewer(document),
+      );
+    }
+
+    // For text files, no popup menu needed since icons are tappable
+    return null;
+  }
+
+  void _showImageViewer(Document document) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => ImageViewerScreen(document: document),
+      ),
+    );
+  }
+
+  Future<bool?> _showDeleteConfirmation(Document document) async {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm Delete'),
+        content: Text('Are you sure you want to delete "${document.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
       ),
     );
   }

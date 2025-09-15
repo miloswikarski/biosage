@@ -551,6 +551,20 @@ Generate concise, helpful notes (2-3 sentences) that would help the user underst
     }
   }
 
+  /// Get user-friendly display name for a document
+  String getDisplayName(Document document) {
+    // Extract the original filename from the stored title
+    final title = document.title;
+
+    // If title already starts with "Filename:", return as is
+    if (title.toLowerCase().startsWith('filename:')) {
+      return title;
+    }
+
+    // Otherwise, prepend "Filename:" for better user experience
+    return 'Filename: $title';
+  }
+
   /// Get document with notes
   Document? getDocumentWithNotes(int documentId) {
     try {
